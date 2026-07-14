@@ -1,0 +1,16 @@
+---
+- name: Configure web server
+  hosts: web
+  become: true
+
+  vars_files:
+    - ../group_vars/vault.yml
+    
+  roles:
+    - nginx
+    - users
+    - firewall
+    - ssh
+    - security
+    - validation
+

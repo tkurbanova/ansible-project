@@ -1,0 +1,31 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for firewall
+- name: Install UFW
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: yes
+    
+- name: Deny all incoming traffic
+  community.general.ufw:
+    direction: incoming
+    policy: deny
+
+- name: Allow all outgoing traffic
+  community.general.ufw:
+    direction: outgoing
+    policy: allow
+
+- name: Allow required ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - "22"
+    - "80"
+ 
+- name: Enable firewall
+  community.general.ufw:
+    state: enabled
