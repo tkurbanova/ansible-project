@@ -1,0 +1,80 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for nginx
+
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: yes
+
+- name: Install Git
+  ansible.builtin.apt:
+    name: git
+    state: present
+
+- name: Configure NGINX worker user
+  ansible.builtin.lineinfile:
+    path: /etc/nginx/nginx.conf
+    regexp: "^user"
+    line: "user wwwebapp;"
+  notify: Restart nginx
+
+- name: Create website directory
+  ansible.builtin.file:
+    path: /opt/static-sites
+    state: directory
+    owner: wwwebapp
+    group: wwwebapp
+    mode: "0755"
+
+- name: Clone website from GitHub
+  ansible.builtin.git:
+    repo: "https://github.com/tkurbanova/static-site.git"
+    dest: /opt/static-sites
+    version: main
+    force: yes
+
+- name: Set ownership of website files
+  ansible.builtin.file:
+    path: /opt/static-sites
+    owner: wwwebapp
+    group: wwwebapp
+    recurse: yes
+
+- name: Remove default NGINX site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Restart nginx
+
+- name: Install NGINX site configuration
+  ansible.builtin.template:
+    src: nginx-site.conf.j2
+    dest: /etc/nginx/sites-available/static-site.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nginx
+
+- name: Enable NGINX site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/static-site.conf
+    dest: /etc/nginx/sites-enabled/static-site.conf
+    state: link
+  notify: Restart nginx
+
+- name: Validate NGINX configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Reload NGINX
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+
+- name: Ensure NGINX is running
+  ansible.builtin.service:
+    name: nginx
+    enabled: true
+    state: started
